@@ -47,7 +47,7 @@ A Streamlit app that retrieves relevant content from websites you provide and us
    ```
 
    Enter the real key directly in Streamlit's Secrets interface. Never commit it or paste it into a public file.
-4. Choose Python 3.12 if prompted, then deploy.
+4. Keep Streamlit Community Cloud's default Python version unless you have a specific compatibility reason to change it, then deploy.
 
 The app also supports a local `.env` file as described above. Streamlit Cloud secrets are read directly by the app.
 
