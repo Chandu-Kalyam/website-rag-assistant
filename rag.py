@@ -1,7 +1,10 @@
 # libraries
+import os
 from uuid import uuid4 # This will help us to generate unique identifiers for each URL.
 from dotenv import load_dotenv # This will help us to load the environment variables from the .env file.
 from pathlib import Path # This will help us to work with file paths.
+import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 from langchain_community.document_loaders import UnstructuredURLLoader,WebBaseLoader # This will help us to load the web pages.
 from langchain_text_splitters import RecursiveCharacterTextSplitter # This will help us to split the text into smaller chunks.
 from langchain_groq import ChatGroq # This will help us to interact with the Groq API.
@@ -21,20 +24,42 @@ except NameError:
 VECTORSTORE_DIR = BASE_DIR/"resources"/"vectorstore" # This will help us to store the data in a vector database in the resources/vectorstore directory.
 COLLECTION_NAME = "web_assistant" # This will help us to store the data in a collection named web_assistant in the vector database.
 llm = None
-vector_store = None
+
+
+def get_groq_api_key():
+    api_key = os.getenv("GROQ_API_KEY")
+    if api_key:
+        return api_key
+
+    try:
+        api_key = st.secrets["GROQ_API_KEY"]
+    except (KeyError, StreamlitSecretNotFoundError) as error:
+        raise RuntimeError(
+            "Set GROQ_API_KEY in your .env file or Streamlit Community Cloud secrets."
+        ) from error
+
+    if not api_key:
+        raise RuntimeError(
+            "Set GROQ_API_KEY in your .env file or Streamlit Community Cloud secrets."
+        )
+    return api_key
 
 
 # initialze the llm and vector database
 def initialize_components():
-    global llm, vector_store
+    global llm
     
     if llm is None:
         llm = ChatGroq(
+            api_key=get_groq_api_key(),
             model = "openai/gpt-oss-120b",
             temperature = 0.7,  
             max_tokens = 1000 # generate max 1000 tokens for each query.    
         )
-    if vector_store is None:
+    if "vector_store" not in st.session_state:
+        if "rag_session_id" not in st.session_state:
+            st.session_state["rag_session_id"] = str(uuid4())
+
         embeddings = HuggingFaceEmbeddings(
             model_name=EMBEDDING_MODEL,
             model_kwargs = {"trust_remote_code": True}  # mark this library as trusted to avoid any security issues when loading the model from HuggingFace.
@@ -44,10 +69,10 @@ def initialize_components():
         vector_store = Chroma(
             collection_name=COLLECTION_NAME,  # collections are just like tables in a database. Here we are creating a collection named web_assistant to store the data.
             embedding_function=embeddings,   # converting words to vectors
-            persist_directory=VECTORSTORE_DIR # keep the data in the system even app is closed or restarted.
+            persist_directory=VECTORSTORE_DIR / st.session_state["rag_session_id"]
             
         )     
-        vector_store.reset_collection()  # reset the collection to avoid any duplicate data when processing the urls again.
+        st.session_state["vector_store"] = vector_store
 
 # This will help us to process the data.
 # 1. Retrieve the unstructured data from the web pages using UnstructuredURLLoader and WebBaseLoader.
@@ -77,6 +102,8 @@ def process_urls(urls):
 
     # storing the data into the vector database
     yield "Storing data into vector database..."
+    vector_store = st.session_state["vector_store"]
+    vector_store.reset_collection()
     # created a unique ID for each document using uuid4 and stored it in a list of ids. This will help us to identify each document uniquely in the vector database.
     # Number of unique id = number of chunks in docs
     ids = [str(uuid4()) for _ in range(len(docs))]  # generate unique identifiers for each document using uuid4.
@@ -90,7 +117,8 @@ def process_urls(urls):
 
 def generate_answer(query):
     # existing code continues here
-    if not vector_store:    # checking if the vector database is empty.
+    vector_store = st.session_state.get("vector_store")
+    if vector_store is None:    # checking if the vector database is empty.
         raise RuntimeError("Vector database is Empty")   # raise error if empty
     
     # retrieve the data from the vector database
