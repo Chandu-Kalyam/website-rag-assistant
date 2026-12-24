@@ -1,0 +1,22 @@
+streamlit    # front end development
+python-dotenv   # to access the API key from .env file
+langchain  # help to connect the Chromadb and LLM
+langchain-community # help to chat with the LLM
+langchain-text-splitters # helps in chunking of data
+langchain-chroma # help to connect langchain with chromadb
+langchain-huggingface # to import embedding
+langchain-groq # to connect langchain with groq (to access LLM)
+chromadb # to store the data in vector database
+unstructured # to help to handle the website unstructured data
+sentence-transformers # to convert the text into vector embeddings and to access particular embedding model
+torch
+transformers
+requests   # will help to access the website data
+beautifulsoup4  # to scrap the data from the website
+tiktoken # helps to count number of tokens in a chunk
+lxml # to parse/access the website data
+pydantic # used for data validation and settings management in Python applications
+
+# pip install -r requirements.txt 
+
+# $env:USE_TF="0"; $env:USER_AGENT="RAG_Project/1.0"; $env:TF_ENABLE_ONEDNN_OPTS="0"; $env:TF_CPP_MIN_LOG_LEVEL="2"; streamlit run main.py
