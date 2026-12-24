@@ -1,0 +1,14 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Generated Python files
+__pycache__/
+*.py[cod]
+
+# Local Chroma database
+resources/vectorstore/
+
+# Workspace-specific modernization tooling
+.github/modernize/
