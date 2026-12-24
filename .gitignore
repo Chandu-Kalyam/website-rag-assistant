@@ -10,5 +10,8 @@ __pycache__/
 # Local Chroma database
 resources/vectorstore/
 
+# Streamlit secrets
+.streamlit/secrets.toml
+
 # Workspace-specific modernization tooling
 .github/modernize/
